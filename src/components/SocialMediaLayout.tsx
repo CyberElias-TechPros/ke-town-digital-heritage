@@ -1,5 +1,7 @@
+"use client";
+
 import { useState, useEffect, useRef } from "react";
-import { Link, useLocation, useNavigate, Outlet } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "@/lib/router";
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { 
   Home, Compass, Bell, MessageCircle, Users, Calendar, ShoppingBag, 
@@ -425,7 +427,7 @@ const CreatePostModal = ({ isOpen, onClose }: CreatePostModalProps) => {
 };
 
 // Unified Social Media Layout
-export default function SocialMediaLayout() {
+export default function SocialMediaLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, token, isAuthenticated, isLoading } = useAuth();
@@ -502,7 +504,7 @@ export default function SocialMediaLayout() {
           transition={{ duration: 0.3 }}
           className="flex-1 p-4 md:p-6"
         >
-          <Outlet />
+          {children}
         </motion.main>
       </div>
 

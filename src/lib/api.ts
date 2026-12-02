@@ -35,7 +35,7 @@ export interface User {
  * VITE_API_SERVERS can still list extra origins (comma separated); they are
  * used as automatic failover targets if the primary origin is unreachable.
  */
-const CONFIGURED_SERVERS = (import.meta.env.VITE_API_SERVERS as string | undefined)
+const CONFIGURED_SERVERS = (process.env.NEXT_PUBLIC_API_SERVERS as string | undefined)
   ?.split(',')
   .map((s) => s.trim())
   .filter(Boolean) ?? [];
@@ -167,7 +167,7 @@ class ApiClient {
       try {
         const url = `${server}/api${endpoint}`;
         const response = await fetch(url, config);
-        if (import.meta.env.DEV) console.debug(`[api] ${method} ${url} → ${response.status}`);
+        if (process.env.NODE_ENV === "development") console.debug(`[api] ${method} ${url} → ${response.status}`);
 
         if (response.ok) {
           workingServer = server;
@@ -182,7 +182,7 @@ class ApiClient {
         const error = err as Error;
         lastError = error;
         serverHealthStatus.set(server, false);
-        if (import.meta.env.DEV) {
+        if (process.env.NODE_ENV === "development") {
           console.warn(`[api] ${method} ${endpoint} on ${server || 'same-origin'} failed:`, error.message);
         }
       } finally {
@@ -208,11 +208,11 @@ class ApiClient {
     }) as Promise<{ user: User; token: string }>;
   }
 
-  async getProfile(token: string): Promise<{ user: User }> {
+  async getProfile(token: string | null): Promise<{ user: User }> {
     return this.request('/auth/me', { token, timeout: 5000 }) as Promise<{ user: User }>;
   }
 
-  async updateProfile(token: string, data: Record<string, unknown>): Promise<{ user: User }> {
+  async updateProfile(token: string | null, data: Record<string, unknown>): Promise<{ user: User }> {
     return this.request('/auth/profile', {
       method: 'PUT',
       body: data,
@@ -220,7 +220,7 @@ class ApiClient {
     }) as Promise<{ user: User }>;
   }
 
-  async updatePassword(token: string, currentPassword: string, newPassword: string) {
+  async updatePassword(token: string | null, currentPassword: string, newPassword: string) {
     return this.request('/auth/password', {
       method: 'PUT',
       body: { currentPassword, newPassword },
@@ -228,7 +228,7 @@ class ApiClient {
     });
   }
 
-  async deleteAccount(token: string) {
+  async deleteAccount(token: string | null) {
     return this.request('/auth/account', {
       method: 'DELETE',
       token,
@@ -242,25 +242,25 @@ class ApiClient {
     });
   }
 
-  async resetPassword(token: string, newPassword: string) {
+  async resetPassword(token: string | null, newPassword: string) {
     return this.request('/auth/reset-password', {
       method: 'POST',
       body: { token, newPassword },
     });
   }
 
-  async verifyEmail(token: string) {
+  async verifyEmail(token: string | null) {
     return this.request('/auth/verify-email', {
       method: 'POST',
       body: { token },
     });
   }
 
-  async getPermissions(token: string) {
+  async getPermissions(token: string | null) {
     return this.request('/auth/permissions', { token });
   }
 
-  async getUsers(token: string, page?: number, limit?: number, role?: string, status?: string, search?: string) {
+  async getUsers(token: string | null, page?: number, limit?: number, role?: string, status?: string, search?: string) {
     const params = new URLSearchParams();
     if (page) params.append('page', page.toString());
     if (limit) params.append('limit', limit.toString());
@@ -270,7 +270,7 @@ class ApiClient {
     return this.request(`/auth/users?${params.toString()}`, { token });
   }
 
-  async updateUserRole(token: string, userId: string, role: string) {
+  async updateUserRole(token: string | null, userId: string, role: string) {
     return this.request(`/auth/users/${userId}/role`, {
       method: 'PUT',
       body: { role },
@@ -278,7 +278,7 @@ class ApiClient {
     });
   }
 
-  async updateUserStatus(token: string, userId: string, accountStatus: string) {
+  async updateUserStatus(token: string | null, userId: string, accountStatus: string) {
     return this.request(`/auth/users/${userId}/status`, {
       method: 'PUT',
       body: { accountStatus },
@@ -286,7 +286,7 @@ class ApiClient {
     });
   }
 
-  async getUserActivity(token: string, userId: string, page?: number, limit?: number) {
+  async getUserActivity(token: string | null, userId: string, page?: number, limit?: number) {
     const params = new URLSearchParams();
     if (page) params.append('page', page.toString());
     if (limit) params.append('limit', limit.toString());
@@ -303,7 +303,7 @@ class ApiClient {
     return this.request(`/news/${id}`);
   }
 
-  async createNews(token: string, data: Record<string, unknown>) {
+  async createNews(token: string | null, data: Record<string, unknown>) {
     return this.request('/news', {
       method: 'POST',
       body: data,
@@ -311,7 +311,7 @@ class ApiClient {
     });
   }
 
-  async updateNews(token: string, id: string, data: Record<string, unknown>) {
+  async updateNews(token: string | null, id: string, data: Record<string, unknown>) {
     return this.request(`/news/${id}`, {
       method: 'PUT',
       body: data,
@@ -319,7 +319,7 @@ class ApiClient {
     });
   }
 
-  async deleteNews(token: string, id: string) {
+  async deleteNews(token: string | null, id: string) {
     return this.request(`/news/${id}`, {
       method: 'DELETE',
       token,
@@ -335,7 +335,7 @@ class ApiClient {
     return this.request(`/events/${id}`);
   }
 
-  async createEvent(token: string, data: Record<string, unknown>) {
+  async createEvent(token: string | null, data: Record<string, unknown>) {
     return this.request('/events', {
       method: 'POST',
       body: data,
@@ -343,7 +343,7 @@ class ApiClient {
     });
   }
 
-  async updateEvent(token: string, id: string, data: Record<string, unknown>) {
+  async updateEvent(token: string | null, id: string, data: Record<string, unknown>) {
     return this.request(`/events/${id}`, {
       method: 'PUT',
       body: data,
@@ -351,7 +351,7 @@ class ApiClient {
     });
   }
 
-  async deleteEvent(token: string, id: string) {
+  async deleteEvent(token: string | null, id: string) {
     return this.request(`/events/${id}`, {
       method: 'DELETE',
       token,
@@ -364,7 +364,7 @@ class ApiClient {
     return this.request(`/gallery${query}`);
   }
 
-  async createGalleryItem(token: string, data: Record<string, unknown>) {
+  async createGalleryItem(token: string | null, data: Record<string, unknown>) {
     return this.request('/gallery', {
       method: 'POST',
       body: data,
@@ -372,7 +372,7 @@ class ApiClient {
     });
   }
 
-  async updateGalleryItem(token: string, id: string, data: Record<string, unknown>) {
+  async updateGalleryItem(token: string | null, id: string, data: Record<string, unknown>) {
     return this.request(`/gallery/${id}`, {
       method: 'PUT',
       body: data,
@@ -380,7 +380,7 @@ class ApiClient {
     });
   }
 
-  async deleteGalleryItem(token: string, id: string) {
+  async deleteGalleryItem(token: string | null, id: string) {
     return this.request(`/gallery/${id}`, {
       method: 'DELETE',
       token,
@@ -438,7 +438,7 @@ class ApiClient {
     return this.request('/projects');
   }
 
-  async createProject(token: string, data: Record<string, unknown>) {
+  async createProject(token: string | null, data: Record<string, unknown>) {
     return this.request('/projects', {
       method: 'POST',
       body: data,
@@ -446,7 +446,7 @@ class ApiClient {
     });
   }
 
-  async updateProject(token: string, id: string, data: Record<string, unknown>) {
+  async updateProject(token: string | null, id: string, data: Record<string, unknown>) {
     return this.request(`/projects/${id}`, {
       method: 'PUT',
       body: data,
@@ -461,7 +461,7 @@ class ApiClient {
    * callers can read `result.url` directly.
    */
   async uploadFile(
-    token: string,
+    token: string | null,
     file: File,
   ): Promise<UploadedFile & { message?: string; file?: UploadedFile }> {
     const formData = new FormData();
@@ -488,7 +488,7 @@ class ApiClient {
    * descriptor list and a bare `urls` array, whichever a caller wants.
    */
   async uploadMultipleFiles(
-    token: string,
+    token: string | null,
     files: File[],
   ): Promise<{ files: UploadedFile[]; urls: string[]; count: number; message?: string }> {
     const formData = new FormData();
@@ -539,63 +539,63 @@ class ApiClient {
   }
 
   // Admin
-  async getAdminDashboard(token: string) {
+  async getAdminDashboard(token: string | null) {
     return this.request('/admin/dashboard', { token });
   }
 
-  async getAdminEvents(token: string) {
+  async getAdminEvents(token: string | null) {
     return this.request('/admin/events', { token });
   }
 
-  async getAdminNews(token: string) {
+  async getAdminNews(token: string | null) {
     return this.request('/admin/news', { token });
   }
 
-  async getAdminGallery(token: string, approved?: boolean) {
+  async getAdminGallery(token: string | null, approved?: boolean) {
     const query = approved !== undefined ? `?approved=${approved}` : '';
     return this.request(`/admin/gallery${query}`, { token });
   }
 
-  async approveGalleryItem(token: string, id: string) {
+  async approveGalleryItem(token: string | null, id: string) {
     return this.request(`/admin/gallery/${id}/approve`, {
       method: 'PUT',
       token,
     });
   }
 
-  async getAdminDirectory(token: string, approved?: boolean) {
+  async getAdminDirectory(token: string | null, approved?: boolean) {
     const query = approved !== undefined ? `?approved=${approved}` : '';
     return this.request(`/admin/directory${query}`, { token });
   }
 
-  async approveDirectoryMember(token: string, id: string) {
+  async approveDirectoryMember(token: string | null, id: string) {
     return this.request(`/admin/directory/${id}/approve`, {
       method: 'PUT',
       token,
     });
   }
 
-  async getAdminContacts(token: string, read?: boolean) {
+  async getAdminContacts(token: string | null, read?: boolean) {
     const query = read !== undefined ? `?read=${read}` : '';
     return this.request(`/admin/contacts${query}`, { token });
   }
 
-  async markContactRead(token: string, id: string) {
+  async markContactRead(token: string | null, id: string) {
     return this.request(`/admin/contacts/${id}/read`, {
       method: 'PUT',
       token,
     });
   }
 
-  async getAdminEnvironment(token: string) {
+  async getAdminEnvironment(token: string | null) {
     return this.request('/admin/environment', { token });
   }
 
-  async getAdminProjects(token: string) {
+  async getAdminProjects(token: string | null) {
     return this.request('/admin/projects', { token });
   }
 
-  async updateProjectStatus(token: string, id: string, status: string) {
+  async updateProjectStatus(token: string | null, id: string, status: string) {
     return this.request(`/admin/projects/${id}/status`, {
       method: 'PUT',
       body: { status },
@@ -603,7 +603,7 @@ class ApiClient {
     });
   }
 
-  async addProjectUpdate(token: string, id: string, text: string) {
+  async addProjectUpdate(token: string | null, id: string, text: string) {
     return this.request(`/admin/projects/${id}/updates`, {
       method: 'POST',
       body: { text },
@@ -649,7 +649,7 @@ class ApiClient {
     return this.request(`/jobs/${id}`);
   }
 
-  async createJob(token: string, data: Record<string, unknown>) {
+  async createJob(token: string | null, data: Record<string, unknown>) {
     return this.request('/jobs', {
       method: 'POST',
       body: data,
@@ -657,7 +657,7 @@ class ApiClient {
     });
   }
 
-  async updateJob(token: string, id: string, data: Record<string, unknown>) {
+  async updateJob(token: string | null, id: string, data: Record<string, unknown>) {
     return this.request(`/jobs/${id}`, {
       method: 'PUT',
       body: data,
@@ -665,7 +665,7 @@ class ApiClient {
     });
   }
 
-  async deleteJob(token: string, id: string) {
+  async deleteJob(token: string | null, id: string) {
     return this.request(`/jobs/${id}`, {
       method: 'DELETE',
       token,
@@ -701,7 +701,7 @@ class ApiClient {
     return this.request(`/oral-history/${id}`);
   }
 
-  async createOralHistory(token: string, data: Record<string, unknown>) {
+  async createOralHistory(token: string | null, data: Record<string, unknown>) {
     return this.request('/oral-history', {
       method: 'POST',
       body: data,
@@ -720,7 +720,7 @@ class ApiClient {
     return this.request(`/mentorship/mentees?limit=${limit}&page=${page}`);
   }
 
-  async registerAsMentor(token: string, data: Record<string, unknown>) {
+  async registerAsMentor(token: string | null, data: Record<string, unknown>) {
     return this.request('/mentorship/register', {
       method: 'POST',
       body: data,
@@ -728,7 +728,7 @@ class ApiClient {
     });
   }
 
-  async requestMentorship(token: string, mentorId: string, note?: string) {
+  async requestMentorship(token: string | null, mentorId: string, note?: string) {
     return this.request('/mentorship/request', {
       method: 'POST',
       body: { mentorId, note },
@@ -736,12 +736,12 @@ class ApiClient {
     });
   }
 
-  async getMyMentorship(token: string) {
+  async getMyMentorship(token: string | null) {
     return this.request('/mentorship/my', { token });
   }
 
   // Posts / Social Feed
-  async getFeed(token: string) {
+  async getFeed(token: string | null) {
     return this.request('/posts/feed', { token });
   }
 
@@ -753,7 +753,7 @@ class ApiClient {
     return this.request(`/posts/${id}`);
   }
 
-  async getMyPosts(token: string) {
+  async getMyPosts(token: string | null) {
     return this.request('/posts/user/my', { token });
   }
 
@@ -764,7 +764,7 @@ class ApiClient {
    * normalising to what the Worker persists.
    */
   async createPost(
-    token: string,
+    token: string | null,
     data: {
       content: string;
       media?: ({ type?: string; url: string } | string)[];
@@ -791,7 +791,7 @@ class ApiClient {
     });
   }
 
-  async updatePost(token: string, id: string, data: Record<string, unknown>) {
+  async updatePost(token: string | null, id: string, data: Record<string, unknown>) {
     return this.request(`/posts/${id}`, {
       method: 'PUT',
       body: data,
@@ -799,14 +799,14 @@ class ApiClient {
     });
   }
 
-  async deletePost(token: string, id: string) {
+  async deletePost(token: string | null, id: string) {
     return this.request(`/posts/${id}`, {
       method: 'DELETE',
       token,
     });
   }
 
-  async reactToPost(token: string, id: string, reactionType: string) {
+  async reactToPost(token: string | null, id: string, reactionType: string) {
     return this.request(`/posts/${id}/reaction`, {
       method: 'POST',
       body: { reactionType },
@@ -814,14 +814,14 @@ class ApiClient {
     });
   }
 
-  async removeReaction(token: string, id: string) {
+  async removeReaction(token: string | null, id: string) {
     return this.request(`/posts/${id}/reaction`, {
       method: 'DELETE',
       token,
     });
   }
 
-  async addComment(token: string, postId: string, content: string, parentCommentId?: string) {
+  async addComment(token: string | null, postId: string, content: string, parentCommentId?: string) {
     return this.request(`/posts/${postId}/comment`, {
       method: 'POST',
       body: { content, parentCommentId },
@@ -829,7 +829,7 @@ class ApiClient {
     });
   }
 
-  async likePost(token: string, id: string) {
+  async likePost(token: string | null, id: string) {
     return this.request(`/posts/${id}/like`, {
       method: 'POST',
       token,
@@ -841,7 +841,7 @@ class ApiClient {
     return this.request(`/comments/${targetType}/${targetId}`);
   }
 
-  async createComment(token: string, data: { content: string; targetType: string; targetId: string }) {
+  async createComment(token: string | null, data: { content: string; targetType: string; targetId: string }) {
     return this.request('/comments', {
       method: 'POST',
       body: data,
@@ -849,7 +849,7 @@ class ApiClient {
     });
   }
 
-  async deleteComment(token: string, id: string) {
+  async deleteComment(token: string | null, id: string) {
     return this.request(`/comments/${id}`, {
       method: 'DELETE',
       token,
@@ -857,11 +857,11 @@ class ApiClient {
   }
 
   // Social / Activity
-  async getFollowingActivity(token: string) {
+  async getFollowingActivity(token: string | null) {
     return this.request('/social/following', { token });
   }
 
-  async getMyActivity(token: string) {
+  async getMyActivity(token: string | null) {
     return this.request('/social/me', { token });
   }
 
@@ -894,7 +894,7 @@ class ApiClient {
     return this.request(`/marketplace/${id}`);
   }
 
-  async createProduct(token: string, data: { title: string; description: string; category: string; condition: string; price: number; negotiable?: boolean; images?: string[]; video?: string; brand?: string; model?: string; location?: unknown; contact?: string; tags?: string[]; quantity?: number }) {
+  async createProduct(token: string | null, data: { title: string; description: string; category: string; condition: string; price: number; negotiable?: boolean; images?: string[]; video?: string; brand?: string; model?: string; location?: unknown; contact?: string; tags?: string[]; quantity?: number }) {
     return this.request('/marketplace', {
       method: 'POST',
       body: data,
@@ -902,7 +902,7 @@ class ApiClient {
     });
   }
 
-  async updateProduct(token: string, id: string, data: Record<string, unknown>) {
+  async updateProduct(token: string | null, id: string, data: Record<string, unknown>) {
     return this.request(`/marketplace/${id}`, {
       method: 'PUT',
       body: data,
@@ -910,14 +910,14 @@ class ApiClient {
     });
   }
 
-  async deleteProduct(token: string, id: string) {
+  async deleteProduct(token: string | null, id: string) {
     return this.request(`/marketplace/${id}`, {
       method: 'DELETE',
       token,
     });
   }
 
-  async likeProduct(token: string, id: string) {
+  async likeProduct(token: string | null, id: string) {
     return this.request(`/marketplace/${id}/like`, {
       method: 'POST',
       token,
@@ -925,12 +925,12 @@ class ApiClient {
   }
 
   // Cart
-  async getCart(token: string) {
+  async getCart(token: string | null) {
     return this.request('/cart', { token });
   }
 
   
-  async updateCartItem(token: string, productId: string, quantity: number) {
+  async updateCartItem(token: string | null, productId: string, quantity: number) {
     return this.request(`/cart/update/${productId}`, {
       method: 'PUT',
       body: { quantity },
@@ -940,11 +940,11 @@ class ApiClient {
 
 
   // Addresses
-  async getAddresses(token: string) {
+  async getAddresses(token: string | null) {
     return this.request('/addresses', { token });
   }
 
-  async addAddress(token: string, data: { fullName: string; phone: string; address: string; city: string; state: string; isDefault?: boolean }) {
+  async addAddress(token: string | null, data: { fullName: string; phone: string; address: string; city: string; state: string; isDefault?: boolean }) {
     return this.request('/addresses', {
       method: 'POST',
       body: data,
@@ -952,7 +952,7 @@ class ApiClient {
     });
   }
 
-  async updateAddress(token: string, id: string, data: Record<string, unknown>) {
+  async updateAddress(token: string | null, id: string, data: Record<string, unknown>) {
     return this.request(`/addresses/${id}`, {
       method: 'PUT',
       body: data,
@@ -960,7 +960,7 @@ class ApiClient {
     });
   }
 
-  async deleteAddress(token: string, id: string) {
+  async deleteAddress(token: string | null, id: string) {
     return this.request(`/addresses/${id}`, {
       method: 'DELETE',
       token,
@@ -984,15 +984,15 @@ class ApiClient {
     return this.request('/marketplace/trending');
   }
 
-  async getOrders(token: string) {
+  async getOrders(token: string | null) {
     return this.request('/orders', { token });
   }
 
-  async getOrder(token: string, orderId: string) {
+  async getOrder(token: string | null, orderId: string) {
     return this.request(`/orders/${orderId}`, { token });
   }
 
-  async createCheckout(token: string, data: { addressId?: string; deliveryMethod?: string; paymentMethod?: string }) {
+  async createCheckout(token: string | null, data: { addressId?: string; deliveryMethod?: string; paymentMethod?: string }) {
     return this.request('/orders/checkout', {
       method: 'POST',
       body: data,
@@ -1000,11 +1000,11 @@ class ApiClient {
     });
   }
 
-  async getShop(token: string) {
+  async getShop(token: string | null) {
     return this.request('/shop/me', { token });
   }
 
-  async updateShop(token: string, data: Record<string, unknown>) {
+  async updateShop(token: string | null, data: Record<string, unknown>) {
     return this.request('/shop', {
       method: 'PUT',
       body: data,
@@ -1012,18 +1012,18 @@ class ApiClient {
     });
   }
 
-  async getMyProducts(token: string) {
+  async getMyProducts(token: string | null) {
     return this.request('/marketplace/my-products', { token });
   }
 
-    // async deleteProduct(token: string, productId: string) {
+    // async deleteProduct(token: string | null, productId: string) {
     //   return this.request(`/marketplace/${productId}`, {
     //     method: 'DELETE',
     //     token,
     //   });
     // }
 
-  async updateProductStatus(token: string, productId: string, status: string) {
+  async updateProductStatus(token: string | null, productId: string, status: string) {
     return this.request(`/marketplace/${productId}/status`, {
       method: 'PUT',
       body: { status },
@@ -1031,55 +1031,55 @@ class ApiClient {
     });
   }
 
-  async getShopOrders(token: string) {
+  async getShopOrders(token: string | null) {
     return this.request('/orders/seller', { token });
   }
 
-  async followUser(token: string, userId: string) {
+  async followUser(token: string | null, userId: string) {
     return this.request(`/users/${userId}/follow`, {
       method: 'POST',
       token,
     });
   }
 
-  async unfollowUser(token: string, userId: string) {
+  async unfollowUser(token: string | null, userId: string) {
     return this.request(`/users/${userId}/unfollow`, {
       method: 'POST',
       token,
     });
   }
 
-  async removeRsvp(token: string, eventId: string) {
+  async removeRsvp(token: string | null, eventId: string) {
     return this.request(`/events/${eventId}/rsvp`, {
       method: 'DELETE',
       token,
     });
   }
 
-  async getUnreadMessageCount(token: string): Promise<number> {
+  async getUnreadMessageCount(token: string | null): Promise<number> {
     const response = await this.request<{ count: number }>('/messages/unread/count', { token });
     return response?.count || 0;
   }
 
-  async getUnreadNotificationCount(token: string): Promise<number> {
+  async getUnreadNotificationCount(token: string | null): Promise<number> {
     const response = await this.request<{ count: number }>('/notifications/unread-count', { token });
     return response?.count || 0;
   }
 
   // Conversation and messaging methods
-  async getConversations(token: string) {
+  async getConversations(token: string | null) {
     return this.request('/conversations', { token });
   }
 
-  async getConversation(token: string, conversationId: string) {
+  async getConversation(token: string | null, conversationId: string) {
     return this.request(`/conversations/${conversationId}`, { token });
   }
 
-  async getMessages(token: string, conversationId: string) {
+  async getMessages(token: string | null, conversationId: string) {
     return this.request(`/conversations/${conversationId}/messages`, { token });
   }
 
-  async sendMessage(token: string, conversationId: string, content: string, media?: any[]) {
+  async sendMessage(token: string | null, conversationId: string, content: string, media?: any[]) {
     return this.request(`/conversations/${conversationId}/messages`, {
       method: 'POST',
       body: { content, media },
@@ -1087,7 +1087,7 @@ class ApiClient {
     });
   }
 
-  async createConversation(token: string, participantId: string) {
+  async createConversation(token: string | null, participantId: string) {
     return this.request('/conversations', {
       method: 'POST',
       body: { participantId },
@@ -1095,7 +1095,7 @@ class ApiClient {
     });
   }
 
-  async markMessagesAsRead(token: string, conversationId: string, messageIds: string[]) {
+  async markMessagesAsRead(token: string | null, conversationId: string, messageIds: string[]) {
     return this.request(`/conversations/${conversationId}/read`, {
       method: 'POST',
       body: { messageIds },
@@ -1103,14 +1103,14 @@ class ApiClient {
     });
   }
 
-  async deleteMessage(token: string, conversationId: string, messageId: string) {
+  async deleteMessage(token: string | null, conversationId: string, messageId: string) {
     return this.request(`/conversations/${conversationId}/messages/${messageId}`, {
       method: 'DELETE',
       token,
     });
   }
 
-  async typingIndicator(token: string, conversationId: string, isTyping: boolean) {
+  async typingIndicator(token: string | null, conversationId: string, isTyping: boolean) {
     return this.request(`/conversations/${conversationId}/typing`, {
       method: 'POST',
       body: { isTyping },
@@ -1128,7 +1128,7 @@ class ApiClient {
     return this.request(`/elder-stories/${id}`);
   }
 
-  async createElderStory(token: string, data: any) {
+  async createElderStory(token: string | null, data: any) {
     return this.request('/elder-stories', {
       method: 'POST',
       body: data,
@@ -1136,7 +1136,7 @@ class ApiClient {
     });
   }
 
-  async updateElderStory(token: string, id: string, data: any) {
+  async updateElderStory(token: string | null, id: string, data: any) {
     return this.request(`/elder-stories/${id}`, {
       method: 'PUT',
       body: data,
@@ -1144,7 +1144,7 @@ class ApiClient {
     });
   }
 
-  async deleteElderStory(token: string, id: string) {
+  async deleteElderStory(token: string | null, id: string) {
     return this.request(`/elder-stories/${id}`, {
       method: 'DELETE',
       token,
@@ -1165,11 +1165,11 @@ class ApiClient {
   }
 
   // Payment System API methods
-  async getPaymentMethods(token: string) {
+  async getPaymentMethods(token: string | null) {
     return this.request('/payments/methods', { token });
   }
 
-  async addPaymentMethod(token: string, paymentData: any) {
+  async addPaymentMethod(token: string | null, paymentData: any) {
     return this.request('/payments/methods', {
       method: 'POST',
       body: paymentData,
@@ -1177,25 +1177,25 @@ class ApiClient {
     });
   }
 
-  async removePaymentMethod(token: string, methodId: string) {
+  async removePaymentMethod(token: string | null, methodId: string) {
     return this.request(`/payments/methods/${methodId}`, {
       method: 'DELETE',
       token,
     });
   }
 
-  async setDefaultPaymentMethod(token: string, methodId: string) {
+  async setDefaultPaymentMethod(token: string | null, methodId: string) {
     return this.request(`/payments/methods/${methodId}/default`, {
       method: 'PUT',
       token,
     });
   }
 
-  async getTransactions(token: string) {
+  async getTransactions(token: string | null) {
     return this.request('/payments/transactions', { token });
   }
 
-  async createPaymentIntent(token: string, paymentData: any) {
+  async createPaymentIntent(token: string | null, paymentData: any) {
     return this.request('/payments/intent', {
       method: 'POST',
       body: paymentData,
@@ -1203,7 +1203,7 @@ class ApiClient {
     });
   }
 
-  async confirmPayment(token: string, paymentIntentId: string) {
+  async confirmPayment(token: string | null, paymentIntentId: string) {
     return this.request(`/payments/confirm`, {
       method: 'POST',
       body: { paymentIntentId },
@@ -1211,7 +1211,7 @@ class ApiClient {
     });
   }
 
-  async requestWithdrawal(token: string, withdrawalData: any) {
+  async requestWithdrawal(token: string | null, withdrawalData: any) {
     return this.request('/payments/withdrawal', {
       method: 'POST',
       body: withdrawalData,
@@ -1219,52 +1219,52 @@ class ApiClient {
     });
   }
 
-  async getBalance(token: string) {
+  async getBalance(token: string | null) {
     return this.request('/payments/balance', { token });
   }
 
-  async getPaymentHistory(token: string, page = 1, limit = 20) {
+  async getPaymentHistory(token: string | null, page = 1, limit = 20) {
     return this.request(`/payments/history?page=${page}&limit=${limit}`, { token });
   }
 
   // Analytics API methods
-  async getAnalytics(token: string, timeRange: string = '30d') {
+  async getAnalytics(token: string | null, timeRange: string = '30d') {
     return this.request(`/analytics?timeRange=${timeRange}`, { token });
   }
 
-  async getAnalyticsOverview(token: string) {
+  async getAnalyticsOverview(token: string | null) {
     return this.request('/analytics/overview', { token });
   }
 
-  async getUserAnalytics(token: string, timeRange: string = '30d') {
+  async getUserAnalytics(token: string | null, timeRange: string = '30d') {
     return this.request(`/analytics/users?timeRange=${timeRange}`, { token });
   }
 
-  async getContentAnalytics(token: string, timeRange: string = '30d') {
+  async getContentAnalytics(token: string | null, timeRange: string = '30d') {
     return this.request(`/analytics/content?timeRange=${timeRange}`, { token });
   }
 
-  async getMarketplaceAnalytics(token: string, timeRange: string = '30d') {
+  async getMarketplaceAnalytics(token: string | null, timeRange: string = '30d') {
     return this.request(`/analytics/marketplace?timeRange=${timeRange}`, { token });
   }
 
-  async getEventsAnalytics(token: string, timeRange: string = '30d') {
+  async getEventsAnalytics(token: string | null, timeRange: string = '30d') {
     return this.request(`/analytics/events?timeRange=${timeRange}`, { token });
   }
 
-  async getCulturalAnalytics(token: string, timeRange: string = '30d') {
+  async getCulturalAnalytics(token: string | null, timeRange: string = '30d') {
     return this.request(`/analytics/cultural?timeRange=${timeRange}`, { token });
   }
 
-  async exportAnalytics(token: string, timeRange: string, format: 'csv' | 'json' | 'pdf') {
+  async exportAnalytics(token: string | null, timeRange: string, format: 'csv' | 'json' | 'pdf') {
     return this.request(`/analytics/export?timeRange=${timeRange}&format=${format}`, { token });
   }
 
-  async getRealTimeMetrics(token: string) {
+  async getRealTimeMetrics(token: string | null) {
     return this.request('/analytics/realtime', { token });
   }
 
-  async getCustomReport(token: string, reportConfig: any) {
+  async getCustomReport(token: string | null, reportConfig: any) {
     return this.request('/analytics/custom', {
       method: 'POST',
       body: reportConfig,
@@ -1273,15 +1273,15 @@ class ApiClient {
   }
 
   // AI Recommendation API methods
-  async getAIRecommendations(token: string, type: string = 'all') {
+  async getAIRecommendations(token: string | null, type: string = 'all') {
     return this.request(`/ai/recommendations?type=${type}`, { token });
   }
 
-  async getRecommendationProfile(token: string) {
+  async getRecommendationProfile(token: string | null) {
     return this.request('/ai/profile', { token });
   }
 
-  async updateRecommendationProfile(token: string, profile: any) {
+  async updateRecommendationProfile(token: string | null, profile: any) {
     return this.request('/ai/profile', {
       method: 'PUT',
       body: profile,
@@ -1289,7 +1289,7 @@ class ApiClient {
     });
   }
 
-  async trackRecommendationInteraction(token: string, recommendationId: string, type: string) {
+  async trackRecommendationInteraction(token: string | null, recommendationId: string, type: string) {
     return this.request('/ai/track', {
       method: 'POST',
       body: { recommendationId, type },
@@ -1297,14 +1297,14 @@ class ApiClient {
     });
   }
 
-  async dismissRecommendation(token: string, recommendationId: string) {
+  async dismissRecommendation(token: string | null, recommendationId: string) {
     return this.request(`/ai/recommendations/${recommendationId}/dismiss`, {
       method: 'POST',
       token,
     });
   }
 
-  async getRecommendationFeedback(token: string, recommendationId: string, feedback: 'like' | 'dislike' | 'not_interested') {
+  async getRecommendationFeedback(token: string | null, recommendationId: string, feedback: 'like' | 'dislike' | 'not_interested') {
     return this.request(`/ai/recommendations/${recommendationId}/feedback`, {
       method: 'POST',
       body: { feedback },
@@ -1312,29 +1312,29 @@ class ApiClient {
     });
   }
 
-  async getSimilarContent(token: string, contentId: string, type: string) {
+  async getSimilarContent(token: string | null, contentId: string, type: string) {
     return this.request(`/ai/similar/${type}/${contentId}`, { token });
   }
 
-  async getTrendingContent(token: string, category?: string) {
+  async getTrendingContent(token: string | null, category?: string) {
     const params = category ? `?category=${category}` : '';
     return this.request(`/ai/trending${params}`, { token });
   }
 
-  async getPersonalizedFeed(token: string, limit: number = 20) {
+  async getPersonalizedFeed(token: string | null, limit: number = 20) {
     return this.request(`/ai/feed?limit=${limit}`, { token });
   }
 
   // Genealogy API methods
-  async getFamilyTrees(token: string) {
+  async getFamilyTrees(token: string | null) {
     return this.request('/genealogy/trees', { token });
   }
 
-  async getFamilyTree(token: string, treeId: string) {
+  async getFamilyTree(token: string | null, treeId: string) {
     return this.request(`/genealogy/trees/${treeId}`, { token });
   }
 
-  async createFamilyTree(token: string, treeData: any) {
+  async createFamilyTree(token: string | null, treeData: any) {
     return this.request('/genealogy/trees', {
       method: 'POST',
       body: treeData,
@@ -1342,7 +1342,7 @@ class ApiClient {
     });
   }
 
-  async updateFamilyTree(token: string, treeId: string, treeData: any) {
+  async updateFamilyTree(token: string | null, treeId: string, treeData: any) {
     return this.request(`/genealogy/trees/${treeId}`, {
       method: 'PUT',
       body: treeData,
@@ -1350,14 +1350,14 @@ class ApiClient {
     });
   }
 
-  async deleteFamilyTree(token: string, treeId: string) {
+  async deleteFamilyTree(token: string | null, treeId: string) {
     return this.request(`/genealogy/trees/${treeId}`, {
       method: 'DELETE',
       token,
     });
   }
 
-  async addFamilyMember(token: string, treeId: string, memberData: any) {
+  async addFamilyMember(token: string | null, treeId: string, memberData: any) {
     return this.request(`/genealogy/trees/${treeId}/members`, {
       method: 'POST',
       body: memberData,
@@ -1365,7 +1365,7 @@ class ApiClient {
     });
   }
 
-  async updateFamilyMember(token: string, treeId: string, memberId: string, memberData: any) {
+  async updateFamilyMember(token: string | null, treeId: string, memberId: string, memberData: any) {
     return this.request(`/genealogy/trees/${treeId}/members/${memberId}`, {
       method: 'PUT',
       body: memberData,
@@ -1373,26 +1373,26 @@ class ApiClient {
     });
   }
 
-  async deleteFamilyMember(token: string, treeId: string, memberId: string) {
+  async deleteFamilyMember(token: string | null, treeId: string, memberId: string) {
     return this.request(`/genealogy/trees/${treeId}/members/${memberId}`, {
       method: 'DELETE',
       token,
     });
   }
 
-  async getFamilyMember(token: string, treeId: string, memberId: string) {
+  async getFamilyMember(token: string | null, treeId: string, memberId: string) {
     return this.request(`/genealogy/trees/${treeId}/members/${memberId}`, { token });
   }
 
-  async searchFamilyMembers(token: string, treeId: string, query: string) {
+  async searchFamilyMembers(token: string | null, treeId: string, query: string) {
     return this.request(`/genealogy/trees/${treeId}/members/search?q=${encodeURIComponent(query)}`, { token });
   }
 
-  async exportFamilyTree(token: string, treeId: string, format: 'json' | 'pdf' | 'png') {
+  async exportFamilyTree(token: string | null, treeId: string, format: 'json' | 'pdf' | 'png') {
     return this.request(`/genealogy/trees/${treeId}/export?format=${format}`, { token });
   }
 
-  async importFamilyTree(token: string, file: File) {
+  async importFamilyTree(token: string | null, file: File) {
     const formData = new FormData();
     formData.append('file', file);
 
@@ -1411,11 +1411,11 @@ class ApiClient {
     return response.json();
   }
 
-  async getFamilyTreeStats(token: string, treeId: string) {
+  async getFamilyTreeStats(token: string | null, treeId: string) {
     return this.request(`/genealogy/trees/${treeId}/stats`, { token });
   }
 
-  async addRelationship(token: string, treeId: string, relationshipData: any) {
+  async addRelationship(token: string | null, treeId: string, relationshipData: any) {
     return this.request(`/genealogy/trees/${treeId}/relationships`, {
       method: 'POST',
       body: relationshipData,
@@ -1423,7 +1423,7 @@ class ApiClient {
     });
   }
 
-  async removeRelationship(token: string, treeId: string, relationshipId: string) {
+  async removeRelationship(token: string | null, treeId: string, relationshipId: string) {
     return this.request(`/genealogy/trees/${treeId}/relationships/${relationshipId}`, {
       method: 'DELETE',
       token,
@@ -1433,7 +1433,7 @@ class ApiClient {
   // ------------------------------------------------------------------
   // Cart
   // ------------------------------------------------------------------
-  async addToCart(token: string, productId: string, quantity = 1) {
+  async addToCart(token: string | null, productId: string, quantity = 1) {
     return this.request('/cart/add', {
       method: 'POST',
       body: { productId, quantity },
@@ -1441,15 +1441,15 @@ class ApiClient {
     });
   }
 
-  async removeFromCart(token: string, productId: string) {
+  async removeFromCart(token: string | null, productId: string) {
     return this.request(`/cart/${productId}`, { method: 'DELETE', token });
   }
 
-  async clearCart(token: string) {
+  async clearCart(token: string | null) {
     return this.request('/cart', { method: 'DELETE', token });
   }
 
-  async getCartSummary(token: string) {
+  async getCartSummary(token: string | null) {
     return this.request('/cart/summary', { token });
   }
 
@@ -1457,7 +1457,7 @@ class ApiClient {
   // Orders
   // ------------------------------------------------------------------
   async createOrder(
-    token: string,
+    token: string | null,
     data: {
       items?: { product: string; quantity: number }[];
       addressId?: string;
@@ -1470,23 +1470,23 @@ class ApiClient {
     return this.request('/orders/checkout', { method: 'POST', body: data, token });
   }
 
-  async getMyOrders(token: string) {
+  async getMyOrders(token: string | null) {
     return this.request('/orders', { token });
   }
 
-  async getMySales(token: string) {
+  async getMySales(token: string | null) {
     return this.request('/orders/seller', { token });
   }
 
-  async getOrderStats(token: string) {
+  async getOrderStats(token: string | null) {
     return this.request('/orders/stats', { token });
   }
 
-  async updateOrderStatus(token: string, orderId: string, status: string) {
+  async updateOrderStatus(token: string | null, orderId: string, status: string) {
     return this.request(`/orders/${orderId}/status`, { method: 'PUT', body: { status }, token });
   }
 
-  async addOrderTracking(token: string, orderId: string, tracking: string) {
+  async addOrderTracking(token: string | null, orderId: string, tracking: string) {
     return this.request(`/orders/${orderId}/tracking`, { method: 'PUT', body: { tracking }, token });
   }
 
@@ -1502,11 +1502,11 @@ class ApiClient {
     return this.request(`/marketplace${query ? `?${query}` : ''}`);
   }
 
-  async createListing(token: string, data: Record<string, unknown>) {
+  async createListing(token: string | null, data: Record<string, unknown>) {
     return this.request('/marketplace', { method: 'POST', body: data, token });
   }
 
-  async unlikeProduct(token: string, id: string) {
+  async unlikeProduct(token: string | null, id: string) {
     return this.request(`/marketplace/${id}/like`, { method: 'DELETE', token });
   }
 
@@ -1515,7 +1515,7 @@ class ApiClient {
   }
 
   async createReview(
-    token: string,
+    token: string | null,
     data: { targetType: string; targetId: string; rating: number; title?: string; body?: string },
   ) {
     return this.request('/reviews', { method: 'POST', body: data, token });
@@ -1524,11 +1524,11 @@ class ApiClient {
   // ------------------------------------------------------------------
   // Shop / seller onboarding
   // ------------------------------------------------------------------
-  async becomeSeller(token: string, shopName: string, shopDescription: string) {
+  async becomeSeller(token: string | null, shopName: string, shopDescription: string) {
     return this.request('/shop', { method: 'POST', body: { shopName, shopDescription }, token });
   }
 
-  async getShopProfile(token: string) {
+  async getShopProfile(token: string | null) {
     return this.request('/shop/me', { token });
   }
 
@@ -1551,30 +1551,30 @@ class ApiClient {
     return this.request(`/groups/${id}`, { token });
   }
 
-  async getMyGroups(token: string) {
+  async getMyGroups(token: string | null) {
     return this.request('/groups/my', { token });
   }
 
   async createGroup(
-    token: string,
+    token: string | null,
     data: { name: string; description: string; privacy?: string; category?: string; joinMethod?: string; coverImage?: string },
   ) {
     return this.request('/groups', { method: 'POST', body: data, token });
   }
 
-  async updateGroup(token: string, id: string, data: Record<string, unknown>) {
+  async updateGroup(token: string | null, id: string, data: Record<string, unknown>) {
     return this.request(`/groups/${id}`, { method: 'PUT', body: data, token });
   }
 
-  async deleteGroup(token: string, id: string) {
+  async deleteGroup(token: string | null, id: string) {
     return this.request(`/groups/${id}`, { method: 'DELETE', token });
   }
 
-  async joinGroup(token: string, groupId: string) {
+  async joinGroup(token: string | null, groupId: string) {
     return this.request(`/groups/${groupId}/join`, { method: 'POST', token });
   }
 
-  async leaveGroup(token: string, groupId: string) {
+  async leaveGroup(token: string | null, groupId: string) {
     return this.request(`/groups/${groupId}/leave`, { method: 'POST', token });
   }
 
@@ -1586,22 +1586,22 @@ class ApiClient {
     return this.request(`/groups/${groupId}/posts`, { token });
   }
 
-  async getGroupJoinRequests(token: string, groupId: string) {
+  async getGroupJoinRequests(token: string | null, groupId: string) {
     return this.request(`/groups/${groupId}/requests`, { token });
   }
 
-  async respondToJoinRequest(token: string, groupId: string, userId: string, decision: 'approve' | 'reject') {
+  async respondToJoinRequest(token: string | null, groupId: string, userId: string, decision: 'approve' | 'reject') {
     return this.request(`/groups/${groupId}/requests/${userId}/${decision}`, { method: 'POST', token });
   }
 
   // ------------------------------------------------------------------
   // Events / RSVP
   // ------------------------------------------------------------------
-  async rsvpEvent(token: string, eventId: string, status: string = 'going') {
+  async rsvpEvent(token: string | null, eventId: string, status: string = 'going') {
     return this.request(`/events/${eventId}/rsvp`, { method: 'POST', body: { status }, token });
   }
 
-  async cancelRsvp(token: string, eventId: string) {
+  async cancelRsvp(token: string | null, eventId: string) {
     return this.request(`/events/${eventId}/rsvp`, { method: 'DELETE', token });
   }
 
@@ -1612,42 +1612,42 @@ class ApiClient {
   // ------------------------------------------------------------------
   // Saved posts
   // ------------------------------------------------------------------
-  async getSavedPosts(token: string) {
+  async getSavedPosts(token: string | null) {
     return this.request('/posts/saved', { token });
   }
 
-  async savePost(token: string, postId: string) {
+  async savePost(token: string | null, postId: string) {
     return this.request(`/posts/${postId}/save`, { method: 'POST', token });
   }
 
-  async unsavePost(token: string, postId: string) {
+  async unsavePost(token: string | null, postId: string) {
     return this.request(`/posts/${postId}/save`, { method: 'DELETE', token });
   }
 
   // ------------------------------------------------------------------
   // Notifications
   // ------------------------------------------------------------------
-  async getNotifications(token: string) {
+  async getNotifications(token: string | null) {
     return this.request('/notifications', { token });
   }
 
-  async markNotificationRead(token: string, notificationId: string) {
+  async markNotificationRead(token: string | null, notificationId: string) {
     return this.request(`/notifications/${notificationId}/read`, { method: 'POST', token });
   }
 
-  async markAllNotificationsRead(token: string) {
+  async markAllNotificationsRead(token: string | null) {
     return this.request('/notifications/read-all', { method: 'POST', token });
   }
 
-  async deleteNotification(token: string, notificationId: string) {
+  async deleteNotification(token: string | null, notificationId: string) {
     return this.request(`/notifications/${notificationId}`, { method: 'DELETE', token });
   }
 
-  async getNotificationPreferences(token: string) {
+  async getNotificationPreferences(token: string | null) {
     return this.request('/notifications/preferences', { token });
   }
 
-  async updateNotificationPreferences(token: string, preferences: Record<string, boolean>) {
+  async updateNotificationPreferences(token: string | null, preferences: Record<string, boolean>) {
     return this.request('/notifications/preferences', { method: 'PUT', body: preferences, token });
   }
 
@@ -1662,11 +1662,11 @@ class ApiClient {
     return this.request(`/users/${userId}`);
   }
 
-  async blockUser(token: string, userId: string) {
+  async blockUser(token: string | null, userId: string) {
     return this.request(`/users/${userId}/block`, { method: 'POST', token });
   }
 
-  async unblockUser(token: string, userId: string) {
+  async unblockUser(token: string | null, userId: string) {
     return this.request(`/users/${userId}/unblock`, { method: 'POST', token });
   }
 
@@ -1677,7 +1677,7 @@ class ApiClient {
     return this.request('/polls');
   }
 
-  async voteInPoll(token: string, pollId: string, optionKey: string | string[]) {
+  async voteInPoll(token: string | null, pollId: string, optionKey: string | string[]) {
     return this.request(`/polls/${pollId}/vote`, { method: 'POST', body: { optionKey }, token });
   }
 
@@ -1685,11 +1685,11 @@ class ApiClient {
     return this.request('/petitions');
   }
 
-  async createPetition(token: string, data: Record<string, unknown>) {
+  async createPetition(token: string | null, data: Record<string, unknown>) {
     return this.request('/petitions', { method: 'POST', body: data, token });
   }
 
-  async signPetition(token: string, petitionId: string, comment?: string) {
+  async signPetition(token: string | null, petitionId: string, comment?: string) {
     return this.request(`/petitions/${petitionId}/sign`, { method: 'POST', body: { comment }, token });
   }
 
@@ -1698,32 +1698,32 @@ class ApiClient {
   }
 
   async fileReport(
-    token: string,
+    token: string | null,
     data: { targetType: string; targetId: string; reason: string; details?: string },
   ) {
     return this.request('/reports', { method: 'POST', body: data, token });
   }
 
-  async getModerationQueue(token: string, status = 'pending') {
+  async getModerationQueue(token: string | null, status = 'pending') {
     return this.request(`/reports?status=${status}`, { token });
   }
 
-  async resolveReport(token: string, reportId: string, resolution: string) {
+  async resolveReport(token: string | null, reportId: string, resolution: string) {
     return this.request(`/reports/${reportId}/resolve`, { method: 'PUT', body: { resolution }, token });
   }
 
   // ------------------------------------------------------------------
   // Skills, jobs, volunteering
   // ------------------------------------------------------------------
-  async applyToJob(token: string, jobId: string, data: { coverLetter?: string; resumeUrl?: string }) {
+  async applyToJob(token: string | null, jobId: string, data: { coverLetter?: string; resumeUrl?: string }) {
     return this.request(`/jobs/${jobId}/apply`, { method: 'POST', body: data, token });
   }
 
-  async getJobApplications(token: string, jobId: string) {
+  async getJobApplications(token: string | null, jobId: string) {
     return this.request(`/jobs/${jobId}/applications`, { token });
   }
 
-  async respondToMentorship(token: string, requestId: string, status: 'accepted' | 'declined') {
+  async respondToMentorship(token: string | null, requestId: string, status: 'accepted' | 'declined') {
     return this.request(`/mentorship/requests/${requestId}`, { method: 'PUT', body: { status }, token });
   }
 
@@ -1732,7 +1732,7 @@ class ApiClient {
     return this.request(`/volunteer${query}`);
   }
 
-  async applyToVolunteer(token: string, opportunityId: string, motivation?: string) {
+  async applyToVolunteer(token: string | null, opportunityId: string, motivation?: string) {
     return this.request(`/volunteer/${opportunityId}/apply`, { method: 'POST', body: { motivation }, token });
   }
 
@@ -1744,7 +1744,7 @@ class ApiClient {
     return this.request(`/phrases${query}`);
   }
 
-  async getWithdrawals(token: string) {
+  async getWithdrawals(token: string | null) {
     return this.request('/payments/withdrawals', { token });
   }
 }

@@ -1,5 +1,7 @@
+"use client";
+
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router";
 import { Facebook, MapPin } from "lucide-react";
 import { useAdSense } from "./AdUnit";
 

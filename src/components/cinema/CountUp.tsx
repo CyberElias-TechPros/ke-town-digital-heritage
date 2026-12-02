@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef, useState } from "react";
 import { useInView, useMotionValue, useSpring, useReducedMotion, motion } from "framer-motion";
 

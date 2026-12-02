@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom";
+import { vi } from "vitest";
 
 /* ---------------------------------------------------------------- matchMedia */
 Object.defineProperty(window, "matchMedia", {
@@ -25,7 +26,17 @@ class MockIntersectionObserver implements IntersectionObserver {
   observe(target: Element) {
     // Report "in view" immediately so reveal animations resolve in tests.
     this.cb(
-      [{ isIntersecting: true, intersectionRatio: 1, target, boundingClientRect: target.getBoundingClientRect(), intersectionRect: target.getBoundingClientRect(), rootBounds: null, time: Date.now() }],
+      [
+        {
+          isIntersecting: true,
+          intersectionRatio: 1,
+          target,
+          boundingClientRect: target.getBoundingClientRect(),
+          intersectionRect: target.getBoundingClientRect(),
+          rootBounds: null,
+          time: Date.now(),
+        },
+      ],
       this as unknown as IntersectionObserver,
     );
   }
@@ -38,7 +49,7 @@ class MockIntersectionObserver implements IntersectionObserver {
 (globalThis as any).IntersectionObserver = MockIntersectionObserver;
 (window as any).IntersectionObserver = MockIntersectionObserver;
 
-/* -------------------------------------------------------------- ResizeObserver */
+/* ------------------------------------------------------------ ResizeObserver */
 class MockResizeObserver {
   observe() {}
   unobserve() {}
@@ -47,29 +58,22 @@ class MockResizeObserver {
 (globalThis as any).ResizeObserver = MockResizeObserver;
 (window as any).ResizeObserver = MockResizeObserver;
 
-/* --------------------------------------------------------------- scroll APIs */
-window.scrollTo = () => {};
-Element.prototype.scrollIntoView = () => {};
-
-/* ------------------------------------------------------------------- canvas */
-// Some chart/map components probe for a 2D context; jsdom has none.
-HTMLCanvasElement.prototype.getContext = (() => null) as any;
-
-/* -------------------------------------------------------------------- fetch */
-/**
- * The app calls the API with relative URLs (`/api/...`). jsdom's base URI is
- * http://localhost:3000, which serves nothing, so rewrite relative /api and
- * /api/media requests onto the Worker under test. Absolute URLs pass through.
- */
-const WORKER = process.env.WORKER_BASE || "http://127.0.0.1:8787";
-const nativeFetch = globalThis.fetch.bind(globalThis);
-
-globalThis.fetch = ((input: any, init?: RequestInit) => {
-  if (typeof input === "string" && input.startsWith("/")) {
-    return nativeFetch(`${WORKER}${input}`, init);
-  }
-  if (input instanceof URL && input.origin === window.location.origin) {
-    return nativeFetch(`${WORKER}${input.pathname}${input.search}`, init);
-  }
-  return nativeFetch(input, init);
-}) as typeof fetch;
+/* --------------------------------------------------------- next/navigation */
+// Page components read the router through the shim in src/lib/router.tsx,
+// which delegates to next/navigation. jsdom has no Next runtime, so provide
+// a minimal stand-in.
+const mockRouter = {
+  push: vi.fn(),
+  replace: vi.fn(),
+  back: vi.fn(),
+  forward: vi.fn(),
+  refresh: vi.fn(),
+  prefetch: vi.fn(),
+};
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useParams: () => ({}),
+  useRouter: () => mockRouter,
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
+  redirect: vi.fn(),
+}));

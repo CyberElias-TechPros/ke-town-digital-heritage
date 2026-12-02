@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
@@ -67,7 +69,7 @@ export function CulturalRecording() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const animationRef = useRef<number>();
+  const animationRef = useRef<number>(undefined);
 
   const [recordings, setRecordings] = useState<Recording[]>([]);
   const [currentRecording, setCurrentRecording] = useState<Recording | null>(null);
@@ -233,8 +235,8 @@ export function CulturalRecording() {
       const dataArray = new Uint8Array(bufferLength);
       analyser.getByteFrequencyData(dataArray);
 
-      canvasCtx.fillStyle = 'rgb(249, 115, 22)';
-      canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+      canvasCtx!.fillStyle = 'rgb(249, 115, 22)';
+      canvasCtx!.fillRect(0, 0, canvas.width, canvas.height);
 
       const barWidth = (canvas.width / bufferLength) * 2.5;
       let barHeight;
@@ -243,8 +245,8 @@ export function CulturalRecording() {
       for (let i = 0; i < bufferLength; i++) {
         barHeight = dataArray[i] / 255 * canvas.height * 0.8;
         
-        canvasCtx.fillStyle = `rgb(${Math.floor(barHeight + 100)}, 249, 115)`;
-        canvasCtx.fillRect(x, canvas.height - barHeight - 1, barWidth, barHeight);
+        canvasCtx!.fillStyle = `rgb(${Math.floor(barHeight + 100)}, 249, 115)`;
+        canvasCtx!.fillRect(x, canvas.height - barHeight - 1, barWidth, barHeight);
         
         x += barWidth + 1;
       }
@@ -262,7 +264,7 @@ export function CulturalRecording() {
     
     if (canvasRef.current) {
       const canvasCtx = canvasRef.current.getContext('2d');
-      canvasCtx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      canvasCtx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
     }
   };
 
@@ -731,7 +733,7 @@ export function CulturalRecording() {
                       <button
                         onClick={() => {
                           if (audioRef.current) {
-                            audioRef.current.src = recording.audioUrl;
+                            audioRef.current.src = recording.audioUrl ?? '';
                             audioRef.current.play();
                           }
                         }}

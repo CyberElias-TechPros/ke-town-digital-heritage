@@ -1,3 +1,5 @@
+"use client";
+
 export { Reveal, RevealGroup, RevealItem, EASE, DRAMA } from "./Reveal";
 export { GrainOverlay } from "./GrainOverlay";
 export { MagneticButton } from "./MagneticButton";

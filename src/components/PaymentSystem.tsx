@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
@@ -143,7 +145,7 @@ export function PaymentSystem() {
       // Process payment with Stripe or other provider
       if (selectedProvider === 'stripe') {
         const { loadStripe } = await import('@stripe/stripe-js');
-        const stripeInstance = await loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ?? '');
+        const stripeInstance = await loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '');
         if (!stripeInstance) throw new Error('Payments are not configured on this device.');
         
         const { error } = await stripeInstance.confirmCardPayment(paymentIntent.clientSecret);

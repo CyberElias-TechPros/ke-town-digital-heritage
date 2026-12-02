@@ -1,5 +1,7 @@
+"use client";
+
 import { useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router";
 import { motion, useMotionValue, useSpring, useReducedMotion } from "framer-motion";
 
 /**
