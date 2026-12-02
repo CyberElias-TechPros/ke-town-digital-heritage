@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { UserPlus, UserCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";

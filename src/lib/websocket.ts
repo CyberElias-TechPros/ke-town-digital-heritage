@@ -89,6 +89,23 @@ class RealtimeService {
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private identity: { userId: string; token: string } | null = null;
   private intentionallyClosed = false;
+  /** False once the deployment reports realtime is unavailable (serverless). */
+  private serverSupportsRealtime: boolean | null = null;
+
+  private async probeRealtime(): Promise<boolean> {
+    if (this.serverSupportsRealtime !== null) return this.serverSupportsRealtime;
+    try {
+      const res = await fetch(`${window.location.origin}/api/realtime/stats`, {
+        signal: AbortSignal.timeout?.(3000),
+      });
+      const body = (await res.json().catch(() => ({}))) as { mode?: string; available?: boolean };
+      this.serverSupportsRealtime = body.mode !== 'rest-polling';
+    } catch {
+      // Endpoint unreachable — assume sockets may work and let the WS attempt decide.
+      this.serverSupportsRealtime = true;
+    }
+    return this.serverSupportsRealtime;
+  }
 
   /** Opens (or re-opens) the socket. Safe to call repeatedly. */
   connect(token?: string | null, userId?: string | null): void {
@@ -103,6 +120,24 @@ class RealtimeService {
     }
     if (!resolvedToken || !resolvedUser) return;
     if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+    if (this.serverSupportsRealtime === false) {
+      // Deployment answered /api/realtime without a WebSocket upgrade before
+      // (e.g. serverless Next.js) — skip the futile reconnect loop.
+      this.emit('disconnect');
+      return;
+    }
+    if (this.serverSupportsRealtime === null) {
+      // First call: probe once. If live push is unavailable this resolves
+      // false and we settle into REST polling instead of error-looping.
+      this.probeRealtime().then((ok) => {
+        if (!ok) {
+          this.emit('disconnect');
+          return;
+        }
+        this.connect(resolvedToken, resolvedUser);
+      });
       return;
     }
 
@@ -292,7 +327,8 @@ export class WebSocketClient {
   private token: string | null = null;
   private userId: string | null = null;
 
-  connect(token: string, user: { id: string }): Promise<void> {
+  connect(token: string | null, user?: { id: string } | null): Promise<void> {
+    if (!user?.id || !token) return Promise.resolve();
     this.token = token;
     this.userId = user.id;
     websocket.connect(token, user.id);

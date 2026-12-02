@@ -10,9 +10,16 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.next
+out
 *.local
+next-env.d.ts
+tsconfig.tsbuildinfo
 
-# Uploaded files (store locally but don't commit)
+# Local SQLite database + uploaded media (Next.js stack)
+.data/
+
+# Uploaded files from the legacy Express server (store locally, don't commit)
 server/uploads/
 *.mp4
 *.mov
@@ -34,7 +41,7 @@ server/uploads/
 *.sln
 *.sw?
 
-# Cloudflare local dev secrets
+# Cloudflare local dev secrets (legacy Worker reference)
 worker/.dev.vars
 worker/.wrangler/
 

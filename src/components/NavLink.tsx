@@ -1,28 +1,30 @@
-import { NavLink as RouterNavLink, NavLinkProps } from "react-router-dom";
-import { forwardRef } from "react";
+"use client";
+
+/**
+ * Link wrapper with activeClassName support, backed by the Next.js router
+ * shim (src/lib/router.tsx).
+ */
+import { NavLink, type NavLinkProps } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
-interface NavLinkCompatProps extends Omit<NavLinkProps, "className"> {
+interface NavLinkCompatProps extends NavLinkProps {
   className?: string;
   activeClassName?: string;
   pendingClassName?: string;
 }
 
-const NavLink = forwardRef<HTMLAnchorElement, NavLinkCompatProps>(
-  ({ className, activeClassName, pendingClassName, to, ...props }, ref) => {
-    return (
-      <RouterNavLink
-        ref={ref}
-        to={to}
-        className={({ isActive, isPending }) =>
-          cn(className, isActive && activeClassName, isPending && pendingClassName)
-        }
-        {...props}
-      />
-    );
-  },
-);
+const NavLinkCompat = ({ className, activeClassName, pendingClassName, to, ...props }: NavLinkCompatProps) => {
+  return (
+    <NavLink
+      to={to}
+      className={className}
+      activeClassName={activeClassName}
+      pendingClassName={pendingClassName}
+      {...props}
+    />
+  );
+};
 
-NavLink.displayName = "NavLink";
+NavLinkCompat.displayName = "NavLink";
 
-export { NavLink };
+export { NavLinkCompat as NavLink };

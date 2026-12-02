@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useEffect, useRef } from 'react';
 import React from 'react';
 import { Search, Filter, X, ChevronDown, Calendar, User, Tag, MapPin, Clock, FileText, ShoppingBag, BookOpen } from 'lucide-react';
@@ -72,7 +74,7 @@ export function AdvancedSearch({ onResults }: { onResults?: (results: SearchResu
   const [showFilters, setShowFilters] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const searchTimeoutRef = useRef<NodeJS.Timeout>();
+  const searchTimeoutRef = useRef<NodeJS.Timeout>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Get search suggestions

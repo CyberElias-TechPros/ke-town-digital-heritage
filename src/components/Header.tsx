@@ -1,10 +1,12 @@
+"use client";
+
 import { useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@/lib/router";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ChevronDown, Search } from "lucide-react";
 import SearchModal from "./SearchModal";
 import { useAuth } from "@/contexts/AuthContext";
-import keicon from "@/assets/keicon.png";
+import { keIcon as keicon } from "@/lib/assets";
 
 const navGroups = [
   {

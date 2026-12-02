@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { websocket, WebSocketEvents } from '../lib/websocket';
 import { api } from '../lib/api';
@@ -150,7 +152,7 @@ export function useWebSocket(): UseWebSocketReturn {
         if (existingIndex >= 0) {
           prev[existingIndex] = { ...prev[existingIndex], ...data };
         } else {
-          return [...prev, { userId: data.userId, ...data }];
+          return [...prev, { ...data, userId: data.userId }];
         }
         return prev;
       });

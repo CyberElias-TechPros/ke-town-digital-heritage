@@ -1,3 +1,5 @@
+"use client";
+
 import { motion, useScroll, useSpring } from "framer-motion";
 
 /** Hairline reading-progress rail pinned to the top of the viewport. */
